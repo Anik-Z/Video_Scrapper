@@ -1,0 +1,68 @@
+# docs/12-devops-deployment.md, section 5: lint, typecheck, test, build on every PR.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vd
+          POSTGRES_PASSWORD: vd_ci_password
+          POSTGRES_DB: video_downloader
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vd -d video_downloader"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://vd:vd_ci_password@localhost:5432/video_downloader
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Secret scan (basic)
+        run: |
+          if git grep -nE "(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY-----)" -- ':!docs' ; then
+            echo "Possible secret found"; exit 1
+          fi
+
+      - name: Build shared packages (other workspaces depend on their dist output)
+        run: npm run build -w @vd/shared -w @vd/db -w @vd/storage
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Migrations apply cleanly
+        run: npm run db:migrate
+
+      - name: Unit and integration tests (integration uses the CI Postgres)
+        run: npm test
+
+      - name: Build all workspaces
+        run: npm run build
