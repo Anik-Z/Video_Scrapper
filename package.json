@@ -1,0 +1,39 @@
+{
+  "name": "video-downloader",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/worker",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "build": "npm run build -w @vd/shared && npm run build -w @vd/db && npm run build -w @vd/storage && npm run build -w @vd/api && npm run build -w @vd/worker && npm run build -w @vd/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "db:migrate": "npm run migrate -w @vd/db",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "dev:api": "npm run dev -w @vd/api",
+    "dev:worker": "npm run dev -w @vd/worker",
+    "dev:web": "npm run dev -w @vd/web",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@next/eslint-plugin-next": "^14.2.35",
+    "@types/node": "^20.14.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.3.3",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^2.0.5"
+  }
+}

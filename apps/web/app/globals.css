@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. RGB triplets so Tailwind can apply opacity. Change colors here only. */
+:root {
+  --canvas: 248 250 252;
+  --surface: 255 255 255;
+  --surface2: 241 245 249;
+  --ink: 15 23 42;
+  --muted: 100 116 139;
+  --line: 226 232 240;
+  --brand: 79 70 229;
+  --brand-fg: 255 255 255;
+  --ok: 22 163 74;
+  --warn: 180 83 9;
+  --bad: 220 38 38;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: 9 12 22;
+  --surface: 17 23 38;
+  --surface2: 26 34 52;
+  --ink: 241 245 249;
+  --muted: 148 163 184;
+  --line: 42 53 75;
+  --brand: 129 140 248;
+  --brand-fg: 15 23 42;
+  --ok: 74 222 128;
+  --warn: 251 191 36;
+  --bad: 248 113 113;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-canvas text-ink antialiased; }
+  ::selection { background: rgb(var(--brand) / 0.25); }
+}
+
+@layer components {
+  .skeleton {
+    @apply rounded-md bg-surface2;
+    background-image: linear-gradient(90deg, transparent, rgb(var(--line) / 0.7), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+/* Visible focus for keyboard users (docs/06, section 9). */
+:focus-visible {
+  outline: 3px solid rgb(var(--brand));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
