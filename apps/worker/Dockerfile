@@ -8,7 +8,7 @@ RUN npm ci \
  && npm prune --omit=dev
 
 FROM node:20-bookworm-slim
-ARG YTDLP_VERSION=2025.01.26
+ARG YTDLP_VERSION=2026.12.12
 ENV NODE_ENV=production
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-pip ffmpeg ca-certificates \
