@@ -43,7 +43,9 @@ export function buildResolveData(
     .filter((h): h is number => typeof h === 'number');
   const maxHeight = heights.length > 0 ? Math.max(...heights) : Number.POSITIVE_INFINITY;
 
-  const videoIds = FORMAT_IDS.filter((id) => FORMATS[id].type === 'video' && (FORMATS[id].height ?? 0) <= maxHeight);
+  const videoIds = FORMAT_IDS.filter(
+    (id) => id !== 'mp4-source' && FORMATS[id].type === 'video' && (FORMATS[id].height ?? 0) <= maxHeight,
+  );
   const chosenVideo: FormatId[] = videoIds.length > 0 ? videoIds : ['mp4-480'];
   const selected: FormatId[] = [...chosenVideo, 'mp3-192'];
   const formats: FormatOption[] = selected.map((id: FormatId) => ({
@@ -62,6 +64,32 @@ export function buildResolveData(
       duration_seconds: duration !== null ? Math.round(duration) : null,
       thumbnail_url: safeHttpsUrl(info.data.thumbnail),
       formats,
+    },
+  };
+}
+
+export function buildRapidApiResolveData(
+  media: { title?: string; durationSeconds?: number; thumbnailUrl?: string },
+  input: { platform: Platform; normalizedUrl: string },
+  maxDurationSeconds: number,
+): MetadataResult {
+  const duration = media.durationSeconds ?? null;
+  if (duration !== null && duration > maxDurationSeconds) return { ok: false, code: 'TOO_LONG' };
+
+  return {
+    ok: true,
+    data: {
+      platform: input.platform,
+      normalized_url: input.normalizedUrl,
+      title: media.title ? media.title.slice(0, 300) : null,
+      duration_seconds: duration !== null ? Math.round(duration) : null,
+      thumbnail_url: safeHttpsUrl(media.thumbnailUrl),
+      formats: [{
+        id: 'mp4-source',
+        label: FORMATS['mp4-source'].label,
+        type: 'video',
+        container: 'mp4',
+      }],
     },
   };
 }

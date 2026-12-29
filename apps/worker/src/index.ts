@@ -15,7 +15,10 @@ import { probeExtractor } from './extractor/version.js';
 const config = loadWorkerConfig();
 const log = pino({
   level: config.LOG_LEVEL,
-  redact: { paths: ['url', '*.url', 'source_url', 'err.config', '*.cookie'], censor: '[redacted]' },
+  redact: {
+    paths: ['url', '*.url', 'source_url', 'media_url', '*.media_url', 'fallback_media_url', '*.fallback_media_url', 'err.config', '*.cookie'],
+    censor: '[redacted]',
+  },
 });
 
 await mkdir(config.TMP_DIR, { recursive: true });
@@ -34,14 +37,19 @@ const sharedRedis = newConnection();
 
 const deps: WorkerDeps = { db, redis: sharedRedis, storage, config, log: log.child({ workerId }), workerId };
 
-const downloadWorker = new Worker(
+interface DownloadJobData {
+  jobId: string;
+  media_url?: string;
+}
+
+const downloadWorker = new Worker<DownloadJobData>(
   'download',
   async (job) => {
-    const { jobId } = job.data as { jobId: string };
     await processDownload(
-      jobId,
+      job.data.jobId,
       { attemptsMade: job.attemptsMade, maxAttempts: job.opts.attempts ?? 1 },
       deps,
+      job.data.media_url,
     );
   },
   { connection: newConnection(), concurrency: config.WORKER_CONCURRENCY },

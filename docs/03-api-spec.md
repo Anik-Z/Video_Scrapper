@@ -72,6 +72,7 @@ Fetch metadata and available formats for a URL. No file is created.
 ```
 
 Format IDs are server-defined. The client sends back only these IDs, never raw yt-dlp format strings.
+When the optional Instagram fallback is used, `formats` contains only `mp4-source` (the provider's available source quality); that ID is rejected unless it was returned for the matching resolved URL.
 
 **Pending response 202**
 ```json

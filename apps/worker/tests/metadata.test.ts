@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildResolveData } from '../src/extractor/metadata.js';
+import { buildRapidApiResolveData, buildResolveData } from '../src/extractor/metadata.js';
 
 const input = { platform: 'youtube' as const, normalizedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' };
 
@@ -26,5 +26,24 @@ describe('buildResolveData', () => {
 
   it('returns EXTRACTOR_ERROR for malformed JSON', () => {
     expect(buildResolveData('not json', input, 3600)).toEqual({ ok: false, code: 'EXTRACTOR_ERROR' });
+  });
+
+  it('offers only the provider source quality for RapidAPI fallback media', () => {
+    const result = buildRapidApiResolveData(
+      { title: 'Reel', durationSeconds: 60 },
+      { ...input, platform: 'instagram' },
+      3600,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.formats).toEqual([
+      { id: 'mp4-source', label: 'MP4 (source quality)', type: 'video', container: 'mp4' },
+    ]);
+  });
+
+  it('applies the duration cap to RapidAPI metadata when available', () => {
+    expect(
+      buildRapidApiResolveData({ durationSeconds: 3601 }, { ...input, platform: 'instagram' }, 3600),
+    ).toEqual({ ok: false, code: 'TOO_LONG' });
   });
 });

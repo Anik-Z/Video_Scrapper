@@ -13,6 +13,7 @@
 | Category | Examples | Why | Legal basis (GDPR) |
 |---|---|---|---|
 | Submitted links | The URL you enter | To process your download | Contract (providing the Service) |
+| Third-party processing (only if enabled) | Instagram URLs sent to the configured RapidAPI provider after an extractor failure | Retrieve media for eligible public posts | Contract / legitimate interests; confirm with counsel |
 | Job details | Format, status, timestamps, error reason | To deliver and troubleshoot | Contract, legitimate interests |
 | Technical data | IP address (hashed), browser type, device type | Security, rate limiting, abuse prevention | Legitimate interests |
 | Session identifier | Random anonymous cookie | Keep your job list and download access working | Contract, consent for non-essential |
@@ -20,7 +21,7 @@
 | Advertising data | Cookies and identifiers from ad partners | Show ads in the free version | Consent (where required) |
 | Report data | Name, email, address, description (copyright or abuse reports) | Process notices and meet legal obligations | Legal obligation, legitimate interests |
 
-**We do not** require an account to use the free service, and we do not ask for social media passwords or login credentials. We do not access private content.
+**We do not** require an account to use the free service, and we do not ask for social media passwords or login credentials. If the optional Instagram fallback is enabled, the submitted Instagram URL is shared with the configured RapidAPI provider; identify the exact vendor and verify that it does not access private or login-required posts before launch.
 
 ## 3. Things we deliberately do not do
 
@@ -52,6 +53,7 @@
 
 We share data only with:
 - **Infrastructure providers** (hosting, database, object storage, CDN, error monitoring) under data processing agreements.
+- **The configured RapidAPI provider**, only when the optional Instagram fallback is enabled, to process eligible Instagram URLs. [Identify the exact provider, processing location, retention, and applicable terms before launch.]
 - **Advertising and analytics partners** in the free version, subject to consent where required. [List vendors in an annex before launch.]
 - **Rights holders** when required to process a valid legal complaint, limited to what the complaint process requires.
 - **Authorities** when legally required.
