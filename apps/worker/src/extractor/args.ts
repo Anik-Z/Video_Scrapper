@@ -9,6 +9,7 @@ const SELECTORS: Readonly<Record<FormatId, string>> = {
   'mp4-1080': 'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b[height<=1080]/b',
   'mp4-720': 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[height<=720]/b',
   'mp4-480': 'bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/b[height<=480]/b',
+  'mp4-source': 'bv*+ba/b',
   'mp3-192': 'bestaudio/best',
 };
 
@@ -64,6 +65,7 @@ export function downloadArgs(input: DownloadArgsInput): string[] {
     args.push('-x', '--audio-format', 'mp3', '--audio-quality', `${format.bitrateKbps}K`);
   } else {
     args.push('--merge-output-format', 'mp4');
+    if (input.formatId === 'mp4-source') args.push('--remux-video', 'mp4');
   }
   if (input.cookiesFile) args.push('--cookies', input.cookiesFile);
   args.push('--', input.url);
