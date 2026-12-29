@@ -5,11 +5,13 @@ import {
   FORMATS,
   isFormatId,
   jobCreateRequestSchema,
+  resolveResultKey,
   sha256Bytes,
   sha256Hex,
   toPublicError,
   validateSourceUrl,
   type ErrorCode,
+  type FormatId,
   type JobView,
 } from '@vd/shared';
 import { createJob, getJob, isBlocked, transitionJob, type JobRow } from '@vd/db';
@@ -18,6 +20,39 @@ import { consume } from '../lib/rate-limit.js';
 import { assertJson, dayStamp, hashIp, UUID_RE } from '../lib/util.js';
 
 const idParam = z.object({ id: z.string().regex(UUID_RE) });
+const cachedFallbackSchema = z.object({
+  status: z.literal('ok'),
+  data: z.object({
+    normalized_url: z.string(),
+    formats: z.array(z.object({ id: z.string() })),
+  }),
+  fallback_media_url: z.string().url(),
+}).passthrough();
+
+async function readFallbackMediaUrl(
+  redis: FastifyInstance['services']['redis'],
+  hash: string,
+  normalizedUrl: string,
+  formatId: FormatId,
+): Promise<string | undefined> {
+  const raw = await redis.get(resolveResultKey(hash));
+  if (!raw) return undefined;
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || !('fallback_media_url' in parsed)) return undefined;
+
+  const cached = cachedFallbackSchema.safeParse(parsed);
+  if (!cached.success) throw new AppError('INTERNAL_ERROR', 'invalid fallback resolve cache');
+  if (cached.data.data.normalized_url !== normalizedUrl) return undefined;
+  if (!cached.data.data.formats.some((format) => format.id === formatId)) {
+    throw new AppError('INVALID_REQUEST', 'format is not available for this resolved video');
+  }
+
+  const mediaUrl = new URL(cached.data.fallback_media_url);
+  if (mediaUrl.protocol !== 'https:' || mediaUrl.username || mediaUrl.password) {
+    throw new AppError('INTERNAL_ERROR', 'invalid fallback media URL');
+  }
+  return mediaUrl.toString();
+}
 
 function toJobView(job: JobRow, now = new Date()): JobView {
   const expired = job.expires_at !== null && job.expires_at <= now;
@@ -86,6 +121,13 @@ export async function jobRoutes(app: FastifyInstance): Promise<void> {
     reply.header('RateLimit-Reset', limit.resetSeconds);
     if (!byIp.allowed || !bySession.allowed) throw new AppError('RATE_LIMITED');
 
+    const mediaUrl = body.resolve_id
+      ? await readFallbackMediaUrl(app.services.redis, hash, source.normalizedUrl, body.format_id)
+      : undefined;
+    if (body.format_id === 'mp4-source' && !mediaUrl) {
+      throw new AppError('INVALID_REQUEST', 'source quality is only available for fallback-resolved videos');
+    }
+
     const job = await createJob(app.services.db, {
       platform: source.platform,
       sourceUrl: source.normalizedUrl,
@@ -97,7 +139,7 @@ export async function jobRoutes(app: FastifyInstance): Promise<void> {
 
     await app.services.downloadQueue.add(
       'download',
-      { jobId: job.id },
+      mediaUrl ? { jobId: job.id, media_url: mediaUrl } : { jobId: job.id },
       {
         jobId: job.id,
         attempts: 3,

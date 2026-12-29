@@ -26,14 +26,14 @@ If downloads stop working, read `docs/troubleshooting.md` first.
 | `apps/web` | Next.js 14 web app (App Router, Tailwind) |
 | `packages/shared` | Error taxonomy, URL validation, job state machine, schemas, SSRF helpers |
 | `packages/db` | Postgres pool, migrations, repositories (`docs/04-database-schema.md`) |
-| `packages/storage` | S3-compatible object storage (MinIO locally, Cloudflare R2 in production) |
+| `packages/storage` | S3-compatible object storage (RustFS locally, Cloudflare R2 in production) |
 | `infra/` | Docker compose for local services; Terraform placeholder |
 | `docs/` | Planning documents (PRD, architecture, security, legal drafts) and `troubleshooting.md` |
 
 ## Requirements
 
 - Node.js 20 (`.nvmrc`), npm 10+
-- Docker (for Postgres, Redis, MinIO)
+- Docker (for Postgres, Redis, RustFS object storage)
 - `yt-dlp` and `ffmpeg` on your PATH for the worker (`brew install yt-dlp ffmpeg`, or `pip install yt-dlp`)
 
 ## First run
@@ -44,7 +44,7 @@ cp .env.example .env
 #   openssl rand -hex 32
 
 npm install                      # creates package-lock.json (commit it)
-npm run infra:up                 # Postgres, Redis, MinIO
+npm run infra:up                 # Postgres, Redis, RustFS, and the development bucket
 npm run build -w @vd/shared -w @vd/db -w @vd/storage
 npm run db:migrate               # applies migrations/001_init.sql
 
@@ -60,8 +60,20 @@ npm run dev:worker
 npm run dev:web      # http://localhost:3000
 ```
 
-`tsx` and `next dev` read `.env` only if you export it or use a loader. Simplest:
-`set -a; source .env; set +a` before each command.
+The root `dev:api`, `dev:worker`, and `dev:web` scripts load `.env` with Node's
+built-in `--env-file` option, including in PowerShell. Postgres is published on
+host port `55432` by default to avoid conflicts with a locally installed Postgres;
+set `POSTGRES_HOST_PORT` and the `DATABASE_URL` port to the same value if you
+change it.
+
+An optional Instagram fallback can be enabled by setting `RAPIDAPI_KEY`,
+`RAPIDAPI_HOST`, and optionally `RAPIDAPI_ENDPOINT` in `.env`. It is only attempted
+when yt-dlp returns a generic extractor error; private/login-required and other
+explicit errors do not use the fallback. The Instagram URL is sent to the configured
+RapidAPI provider, which may charge for requests. Use a provider that only serves
+public posts without login or cookies, and disclose this processing before enabling
+it for other users. Fallback is disabled when `YTDLP_COOKIES_FILE` is set, and
+provider-returned media URLs are not exposed by the API.
 
 ## Checks before a PR
 
