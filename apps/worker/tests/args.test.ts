@@ -8,6 +8,7 @@ describe('yt-dlp argument templates', () => {
     const all = [
       ...resolveArgs(URL_),
       ...downloadArgs({ url: URL_, formatId: 'mp4-720', outputTemplate: '/tmp/x/media.%(ext)s', maxFileBytes: 1, maxDurationSeconds: 1 }),
+      ...downloadArgs({ url: URL_, formatId: 'mp4-source', outputTemplate: '/tmp/x/media.%(ext)s', maxFileBytes: 1, maxDurationSeconds: 1 }),
       ...downloadArgs({ url: URL_, formatId: 'mp3-192', outputTemplate: '/tmp/x/media.%(ext)s', maxFileBytes: 1, maxDurationSeconds: 1 }),
     ].join(' ');
     expect(all).not.toMatch(/cookie|username|password|netrc|--add-header|--proxy|--exec\s+\S/i);
@@ -21,10 +22,15 @@ describe('yt-dlp argument templates', () => {
   it('uses the audio branch for MP3 and the merge branch for MP4', () => {
     const mp3 = downloadArgs({ url: URL_, formatId: 'mp3-192', outputTemplate: 'o', maxFileBytes: 1, maxDurationSeconds: 1 });
     const mp4 = downloadArgs({ url: URL_, formatId: 'mp4-480', outputTemplate: 'o', maxFileBytes: 1, maxDurationSeconds: 1 });
+    const source = downloadArgs({ url: URL_, formatId: 'mp4-source', outputTemplate: 'o', maxFileBytes: 1, maxDurationSeconds: 1 });
     expect(mp3).toContain('-x');
     expect(mp3).toContain('192K');
     expect(mp4).toContain('--merge-output-format');
     expect(mp4).not.toContain('-x');
+    expect(source).toContain('bv*+ba/b');
+    expect(source).toContain('--merge-output-format');
+    expect(source).toContain('--remux-video');
+    expect(source).not.toContain('-x');
   });
 
   it('enforces the size and duration caps as arguments', () => {
