@@ -64,7 +64,7 @@ The real yt-dlp was not exercised against live platforms. Platform behavior (ext
 ```bash
 cp .env.example .env              # set SESSION_SECRET and IP_HASH_KEY (openssl rand -hex 32)
 npm ci
-npm run infra:up                  # Postgres, Redis, MinIO
+npm run infra:up                  # Postgres, Redis, RustFS, and the development bucket
 npm run build -w @vd/shared -w @vd/db -w @vd/storage
 npm run db:migrate
 npm run build
