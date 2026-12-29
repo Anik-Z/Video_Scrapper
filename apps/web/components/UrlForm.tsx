@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { FORMAT_IDS, FORMATS, type FormatId, type ResolveData } from '@vd/shared/client';
+import type { FormatId, ResolveData } from '@vd/shared/client';
 import { apiFetch, messageOf } from '@/lib/api';
 
 const POLL_ATTEMPTS = 15;
@@ -143,7 +143,7 @@ export function UrlForm() {
           Use a different link
         </button>
       </div>
-      <p className="sr-only">Available formats: {FORMAT_IDS.map((id) => FORMATS[id].label).join(', ')}</p>
+      <p className="sr-only">Available formats: {meta.formats.map((option) => option.label).join(', ')}</p>
     </section>
   );
 }
