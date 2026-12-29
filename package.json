@@ -21,7 +21,7 @@
     "storage:init": "node --env-file=.env --import tsx packages/storage/src/init-dev-bucket.ts",
     "dev:api": "node --env-file=.env --import tsx --watch apps/api/src/index.ts",
     "dev:worker": "node --env-file=.env --import tsx --watch apps/worker/src/index.ts",
-    "dev:web": "node --env-file=.env node_modules/next/dist/bin/next dev apps/web -p 3000",
+    "dev:web": "npm run dev -w @vd/web",
     "lint": "eslint ."
   },
   "devDependencies": {
