@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isRapidApiHost } from './extractor/rapidapi.js';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -34,6 +35,12 @@ export function loadWorkerConfig(env: NodeJS.ProcessEnv = process.env): WorkerCo
   if (!parsed.success) {
     const names = parsed.error.issues.map((i) => i.path.join('.')).join(', ');
     throw new Error(`Invalid worker configuration: ${names}`);
+  }
+  if (Boolean(parsed.data.RAPIDAPI_KEY) !== Boolean(parsed.data.RAPIDAPI_HOST)) {
+    throw new Error('Invalid worker configuration: RAPIDAPI_KEY and RAPIDAPI_HOST must be set together');
+  }
+  if (parsed.data.RAPIDAPI_HOST && !isRapidApiHost(parsed.data.RAPIDAPI_HOST)) {
+    throw new Error('Invalid worker configuration: RAPIDAPI_HOST must be a RapidAPI host');
   }
   return parsed.data;
 }
