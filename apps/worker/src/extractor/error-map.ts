@@ -4,7 +4,8 @@ import type { ErrorCode } from '@vd/shared';
 // AGE_RESTRICTED before the generic sign-in rule maps it to PRIVATE_CONTENT.
 const RULES: ReadonlyArray<readonly [RegExp, ErrorCode]> = [
   [/confirm your age|age[- ]restricted/i, 'AGE_RESTRICTED'],
-  [/private video|this video is private|login required|members[- ]only|sign in to|empty media response|use --cookies|without being logged[- ]in/i, 'PRIVATE_CONTENT'],
+  [/instagram sent an empty media response/i, 'EXTRACTOR_ERROR'],
+  [/private video|this video is private|login required|members[- ]only|sign in to|empty media response|use --cookies|without being logged[- ]in|isn't available to everyone|can't be seen by certain audiences/i, 'PRIVATE_CONTENT'],
   [/not (?:been )?(?:made )?available in your country|available in your country|geo[- ]?restricted|blocked in your country/i, 'GEO_BLOCKED'],
   [/HTTP Error 429|too many requests/i, 'PLATFORM_RATE_LIMITED'],
   [/unsupported url/i, 'UNSUPPORTED_URL'],
