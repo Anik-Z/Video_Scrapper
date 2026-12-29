@@ -17,7 +17,7 @@ pages often, so yt-dlp needs regular updates. This is the most common cause of "
 
 | Code | Meaning | What to do |
 |---|---|---|
-| `EXTRACTOR_ERROR` | yt-dlp could not parse the page | Update yt-dlp (below). If the latest release also fails, the platform changed; wait for an upstream fix |
+| `EXTRACTOR_ERROR` | yt-dlp could not parse the page; Instagram's “empty media response” is not proof that a post is private | Update yt-dlp (below). If the latest release also fails, the platform changed; wait for an upstream fix |
 | `PLATFORM_RATE_LIMITED` | The platform is throttling our IP | Wait a few minutes. Reduce `WORKER_CONCURRENCY` |
 | `PRIVATE_CONTENT` / `AGE_RESTRICTED` | The video needs sign-in | Expected. Not a bug |
 | `GEO_BLOCKED` | The video is region-locked | Expected |
