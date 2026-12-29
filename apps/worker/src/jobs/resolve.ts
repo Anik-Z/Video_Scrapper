@@ -2,7 +2,8 @@ import { AppError, RESOLVE_CACHE_TTL_SECONDS, RESOLVE_ERROR_TTL_SECONDS, resolve
 import type { WorkerDeps } from '../deps.js';
 import { resolveArgs } from '../extractor/args.js';
 import { mapYtDlpError } from '../extractor/error-map.js';
-import { buildResolveData } from '../extractor/metadata.js';
+import { buildRapidApiResolveData, buildResolveData } from '../extractor/metadata.js';
+import { canUseRapidApiFallback, fetchRapidApiMedia } from '../extractor/rapidapi.js';
 import { runProcess } from '../lib/process.js';
 import { assertPublicHost } from '../security/ssrf.js';
 import { scrubUrls } from '../lib/scrub.js';
@@ -18,6 +19,7 @@ export async function processResolve(data: ResolveJobData, deps: WorkerDeps): Pr
   const key = resolveResultKey(hash);
 
   let result: ResolveResult;
+  let fallbackMediaUrl: string | undefined;
   try {
     const source = validateSourceUrl(data.url);
     await assertPublicHost(source.hostname);
@@ -28,12 +30,36 @@ export async function processResolve(data: ResolveJobData, deps: WorkerDeps): Pr
       maxOutputBytes: 20_000_000,
     });
     if (run.timedOut) throw new AppError('EXTRACTOR_ERROR', 'resolve timeout');
-    if (run.exitCode !== 0) throw new AppError(mapYtDlpError(run.stderr), scrubUrls(run.stderr));
+    if (run.exitCode !== 0) {
+      const code = mapYtDlpError(run.stderr);
+      if (!canUseRapidApiFallback(source.platform, code, config, Boolean(config.YTDLP_COOKIES_FILE))) {
+        throw new AppError(code, scrubUrls(run.stderr));
+      }
 
-    const built = buildResolveData(run.stdout, { platform: source.platform, normalizedUrl: source.normalizedUrl }, config.MAX_DURATION_SECONDS);
-    if (!built.ok) throw new AppError(built.code);
+      const fallback = await fetchRapidApiMedia(source.normalizedUrl, config);
+      if (!fallback.ok) {
+        log.warn({ reason: fallback.reason, status: fallback.status }, 'RapidAPI fallback did not resolve media');
+        throw new AppError(code, scrubUrls(run.stderr));
+      }
+      await assertPublicHost(new URL(fallback.media.url).hostname);
 
-    result = { status: 'ok', data: { ...built.data, resolve_id: hash } };
+      const fallbackData = buildRapidApiResolveData(
+        fallback.media,
+        { platform: source.platform, normalizedUrl: source.normalizedUrl },
+        config.MAX_DURATION_SECONDS,
+      );
+      if (!fallbackData.ok) throw new AppError(fallbackData.code);
+      fallbackMediaUrl = fallback.media.url;
+      result = { status: 'ok', data: { ...fallbackData.data, resolve_id: hash } };
+    } else {
+      const built = buildResolveData(
+        run.stdout,
+        { platform: source.platform, normalizedUrl: source.normalizedUrl },
+        config.MAX_DURATION_SECONDS,
+      );
+      if (!built.ok) throw new AppError(built.code);
+      result = { status: 'ok', data: { ...built.data, resolve_id: hash } };
+    }
   } catch (err) {
     const code: ErrorCode = err instanceof AppError ? err.code : 'INTERNAL_ERROR';
     log.warn({ code, detail: err instanceof AppError && err.detail ? scrubUrls(err.detail) : undefined }, 'resolve failed');
@@ -41,5 +67,8 @@ export async function processResolve(data: ResolveJobData, deps: WorkerDeps): Pr
   }
 
   const ttl = result.status === 'ok' ? RESOLVE_CACHE_TTL_SECONDS : RESOLVE_ERROR_TTL_SECONDS;
-  await redis.set(key, JSON.stringify(result), 'EX', ttl);
+  const cachedResult = fallbackMediaUrl && result.status === 'ok'
+    ? { ...result, fallback_media_url: fallbackMediaUrl }
+    : result;
+  await redis.set(key, JSON.stringify(cachedResult), 'EX', ttl);
 }
