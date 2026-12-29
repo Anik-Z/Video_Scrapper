@@ -7,6 +7,7 @@ const HINT: Partial<Record<FormatId, string>> = {
   'mp4-1080': 'Sharpest picture. Largest file.',
   'mp4-720': 'Good balance for most screens.',
   'mp4-480': 'Smallest video. Best on slow connections.',
+  'mp4-source': 'Uses the quality provided by the fallback source.',
   'mp3-192': 'Audio only. Music, podcasts, talks.',
 };
 
