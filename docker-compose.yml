@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: vd
       POSTGRES_PASSWORD: vd_dev_password
       POSTGRES_DB: video_downloader
-    ports: ["5432:5432"]
+    ports: ["${POSTGRES_HOST_PORT:-55432}:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vd -d video_downloader"]
@@ -22,25 +22,47 @@ services:
       interval: 5s
       retries: 10
 
-  minio:
-    image: minio/minio:RELEASE.2024-08-03T04-33-23Z
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    ports: ["9000:9000", "9001:9001"]
-    volumes: ["miniodata:/data"]
+  rustfs-volume-init:
+    image: alpine:3.24
+    network_mode: none
+    volumes: ["rustfsdata:/data", "rustfslogs:/logs"]
+    command:
+      - sh
+      - -ec
+      - |
+        for dir in /data /logs; do
+          if [ "$$(stat -c %u:%g "$$dir")" != "10001:10001" ]; then
+            chown -R 10001:10001 "$$dir"
+          fi
+        done
+    restart: "no"
 
-  minio-init:
-    image: minio/mc:RELEASE.2024-08-03T07-00-40Z
-    depends_on: [minio]
-    entrypoint: >
-      /bin/sh -c "
-      sleep 3;
-      mc alias set local http://minio:9000 minioadmin minioadmin;
-      mc mb --ignore-existing local/vd-media-dev;
-      exit 0;"
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    depends_on:
+      rustfs-volume-init:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_S3_ENDPOINT: http://127.0.0.1:9000
+      RUSTFS_CONSOLE_STS_ENDPOINT: http://127.0.0.1:9000
+      RUSTFS_CORS_ALLOWED_ORIGINS: http://127.0.0.1:9001
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY_ID:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_OBS_LOG_DIRECTORY: /logs
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: ["rustfsdata:/data", "rustfslogs:/logs"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
 
 volumes:
   pgdata:
-  miniodata:
+  rustfsdata:
+  rustfslogs:
