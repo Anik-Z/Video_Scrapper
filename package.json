@@ -12,7 +12,7 @@
     "node": ">=20.10"
   },
   "scripts": {
-    "build": "npm run build -w @vd/shared && npm run build -w @vd/db && npm run build -w @vd/storage && npm run build -w @vd/api && npm run build -w @vd/worker && npm run build -w @vd/web",
+    "build": "npm run build -w @vd/shared && npm run build -w @vd/db && npm run build -w @vd/storage && npm run build -w @vd/mailer && npm run build -w @vd/api && npm run build -w @vd/worker && npm run build -w @vd/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "db:migrate": "node --env-file=.env packages/db/dist/cli.js",
