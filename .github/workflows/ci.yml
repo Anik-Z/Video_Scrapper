@@ -59,7 +59,7 @@ jobs:
         run: npm run typecheck
 
       - name: Migrations apply cleanly
-        run: npm run db:migrate
+        run: node packages/db/dist/cli.js
 
       - name: Unit and integration tests (integration uses the CI Postgres)
         run: npm test
