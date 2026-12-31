@@ -49,8 +49,8 @@ jobs:
             echo "Possible secret found"; exit 1
           fi
 
-      - name: Build shared packages (other workspaces depend on their dist output)
-        run: npm run build -w @vd/shared -w @vd/db -w @vd/storage
+      - name: Build packages (apps depend on their dist output)
+        run: npm run build -w @vd/shared -w @vd/db -w @vd/storage -w @vd/mailer
 
       - name: Lint
         run: npm run lint
